@@ -15,6 +15,7 @@ namespace GrahamCampbell\Tests\GuzzleFactory;
 
 use GrahamCampbell\GuzzleFactory\GuzzleFactory;
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\NetworkException;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Request;
@@ -59,6 +60,11 @@ class GuzzleFactoryTest extends TestCase
         self::assertInstanceOf(Client::class, GuzzleFactory::make([], TransportSharing::HANDLER_PREFER));
     }
 
+    public function testMakeAcceptsTransportSharingPersistentPreferMode(): void
+    {
+        self::assertInstanceOf(Client::class, GuzzleFactory::make([], TransportSharing::PERSISTENT_PREFER));
+    }
+
     public function testConfigureCallbackIsApplied(): void
     {
         $configured = false;
@@ -77,6 +83,14 @@ class GuzzleFactoryTest extends TestCase
         $this->expectExceptionMessage('transportSharing');
 
         GuzzleFactory::make([], 'invalid');
+    }
+
+    public function testBasicAuth(): void
+    {
+        $handler = new MockHandler([new Response(200)]);
+        $client = GuzzleFactory::make(['auth' => ['foo', 'bar']], null, self::configureMockHandler($handler));
+        $client->sendRequest(new Request('GET', 'http://test.com'));
+        self::assertSame('Basic Zm9vOmJhcg==', $handler->getLastRequest()->getHeaderLine('Authorization'));
     }
 
     public function testRetries(): void
@@ -102,6 +116,15 @@ class GuzzleFactoryTest extends TestCase
         $client = GuzzleFactory::make([], null, self::configureMockHandler($handler), 0, [500], 0);
         $client->sendRequest(new Request('GET', 'http://test.com'));
         self::assertEquals(1, $totalRequests);
+    }
+
+    public function testRetriesNetworkFailures(): void
+    {
+        $request = new Request('GET', 'http://test.com');
+        $handler = new MockHandler([new NetworkException('Network failure', $request), new Response(200)]);
+        $client = GuzzleFactory::make([], null, self::configureMockHandler($handler), 0);
+        self::assertSame(200, $client->sendRequest($request)->getStatusCode());
+        self::assertCount(0, $handler);
     }
 
     private static function configureMockHandler(MockHandler $handler): callable

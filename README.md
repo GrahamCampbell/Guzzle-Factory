@@ -21,7 +21,7 @@ This version requires [PHP](https://www.php.net/) 7.4-8.5.
 To get the latest version, simply require the project using [Composer](https://getcomposer.org/):
 
 ```bash
-$ composer require "graham-campbell/guzzle-factory:^8.0"
+$ composer require "graham-campbell/guzzle-factory:^9.0"
 ```
 
 
@@ -55,7 +55,7 @@ $client = GuzzleFactory::make(
 ### Transport Sharing
 
 Transport sharing is disabled by default. If you need best-effort handler-lifetime
-transport sharing, pass the sharing mode as the second argument:
+or persistent transport sharing, pass the sharing mode as the second argument:
 
 ```php
 <?php
