@@ -2,7 +2,7 @@ CHANGE LOG
 ==========
 
 
-## V9.0 (Upcoming)
+## V9.0 (09/12/2026)
 
 * Require Guzzle 8.6
 * Added the authentication middleware to the handler stack
