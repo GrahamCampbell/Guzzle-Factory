@@ -16,7 +16,7 @@ namespace GrahamCampbell\GuzzleFactory;
 use Closure;
 use GuzzleHttp\BodySummarizer;
 use GuzzleHttp\Client;
-use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Exception\NetworkException;
 use GuzzleHttp\Exception\TransferException;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
@@ -131,7 +131,7 @@ final class GuzzleFactory
         ?array $codes = null,
         ?int $retries = null
     ): HandlerStack {
-        if ($transportSharing !== null && !\in_array($transportSharing, [TransportSharing::NONE, TransportSharing::HANDLER_PREFER, TransportSharing::HANDLER_REQUIRE], true)) {
+        if ($transportSharing !== null && !\in_array($transportSharing, [TransportSharing::NONE, TransportSharing::HANDLER_PREFER, TransportSharing::HANDLER_REQUIRE, TransportSharing::PERSISTENT_PREFER, TransportSharing::PERSISTENT_REQUIRE], true)) {
             throw new \TypeError(\sprintf(
                 '%s::make(): Argument #2 ($transportSharing) must be of type %s::*|null, %s given',
                 self::class,
@@ -146,6 +146,7 @@ final class GuzzleFactory
 
         $stack->push(Middleware::httpErrors(new BodySummarizer(250)), 'http_errors');
         $stack->push(Middleware::redirect(), 'allow_redirects');
+        $stack->push(Middleware::auth(), 'auth');
         $stack->push(Middleware::cookies(), 'cookies');
         $stack->push(Middleware::prepareBody(), 'prepare_body');
 
@@ -177,7 +178,7 @@ final class GuzzleFactory
         int $maxRetries
     ): Closure {
         $decider = static function ($retries, RequestInterface $request, ?ResponseInterface $response = null, ?TransferException $exception = null) use ($codes, $maxRetries) {
-            return $retries < $maxRetries && ($exception instanceof ConnectException || ($response && ($response->getStatusCode() >= 500 || in_array($response->getStatusCode(), $codes, true))));
+            return $retries < $maxRetries && ($exception instanceof NetworkException || ($response && ($response->getStatusCode() >= 500 || in_array($response->getStatusCode(), $codes, true))));
         };
 
         $delay = static function ($retries) use ($backoff) {

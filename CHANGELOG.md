@@ -2,6 +2,14 @@ CHANGE LOG
 ==========
 
 
+## V9.0 (Upcoming)
+
+* Require Guzzle 8.6
+* Added the authentication middleware to the handler stack
+* Retry on all network failures without a response
+* Added support for persistent transport sharing
+
+
 ## V8.0 (02/06/2026)
 
 * Require Guzzle 7.11
